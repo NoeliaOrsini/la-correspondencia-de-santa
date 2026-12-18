@@ -1,0 +1,56 @@
+@import "tailwindcss";
+
+@keyframes floatSleigh {
+  0%, 100% {
+    transform: translateY(0px) translateX(0px);
+  }
+  50% {
+    transform: translateY(-5px) translateX(6px);
+  }
+}
+
+@keyframes pulseStar {
+  0%, 100% {
+    opacity: 0.85;
+    transform: scale(1);
+  }
+  50% {
+    opacity: 1;
+    transform: scale(1.12);
+  }
+}
+
+.animate-sleigh {
+  animation: floatSleigh 5s ease-in-out infinite;
+}
+
+.animate-polar-star {
+  animation: pulseStar 3.2s ease-in-out infinite;
+}
+
+@keyframes snowfall {
+  0% {
+    transform: translate3d(0, -10vh, 0);
+    opacity: 0;
+  }
+  10% {
+    opacity: 0.95;
+  }
+  50% {
+    transform: translate3d(16px, 50vh, 0);
+  }
+  90% {
+    opacity: 0.9;
+  }
+  100% {
+    transform: translate3d(-10px, 105vh, 0);
+    opacity: 0;
+  }
+}
+
+.animate-snowfall {
+  animation-name: snowfall;
+  animation-timing-function: linear;
+  animation-iteration-count: infinite;
+  will-change: transform;
+}
