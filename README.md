@@ -4,9 +4,17 @@ Aplicación web interactiva construida con **Next.js (App Router)**, **TypeScrip
 
 Proyecto desarrollado para el curso **Los 12 Días de Gemini** (Código Facilito).
 
-🔗 **Demo en vivo:** https://correspondencia-santa-506864541313.us-central1.run.app
+## Despliegue e historial
 
-La podés probar hasta el **20/12/26** (sujeto también a la disponibilidad de créditos y cuotas de las APIs/servicios en Google Cloud).
+- **Actual (Producción):** [Vercel](https://la-correspondencia-de-santa.vercel.app/) — base **Upstash Redis** (`upstash-kv-sky-mirror`, plan Free, región Washington D.C. / `iad1`) conectada mediante variables `KV_REST_API_*` y `REDIS_URL`.
+- **Anterior (hasta el 21/12/2026):** Google Cloud Run.
+https://correspondencia-santa-506864541313.us-central1.run.app
+
+## Audio y persistencia
+
+- **Voz de Santa:** `Algenib` (vía `@google/genai`).
+- **Música ambiental:** Web Audio API en el navegador.
+- **Memoria de cartas:** respaldo persistente en Upstash Redis.
 
 ## ✨ Características
 

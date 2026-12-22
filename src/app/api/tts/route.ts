@@ -67,7 +67,7 @@ export async function POST(request: Request) {
           role: "user",
           parts: [
             {
-              text: `Lee el siguiente mensaje en español latinoamericano con voz masculina grave, cálida, alegre y amable de Santa Claus, con ritmo fluido y natural:\n\n${texto}`,
+              text: `Lee el siguiente mensaje en español latinoamericano con voz de hombre mayor, profunda, bien grave, cálida, paternal y alegre como Santa Claus, con ritmo fluido y natural:\n\n${texto}`,
             },
           ],
         },
@@ -77,7 +77,7 @@ export async function POST(request: Request) {
         speechConfig: {
           voiceConfig: {
             prebuiltVoiceConfig: {
-              voiceName: "Charon",
+              voiceName: "Algenib",
             },
           },
         },

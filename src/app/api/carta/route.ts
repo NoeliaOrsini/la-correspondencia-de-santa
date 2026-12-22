@@ -2,6 +2,7 @@ import { GoogleGenAI } from "@google/genai";
 import { FieldValue } from "@google-cloud/firestore";
 import { NextResponse } from "next/server";
 import { getFirestore } from "@/lib/firestore";
+import { guardarCartaEnRedis, hasRedisConfig } from "@/lib/redis";
 
 const VERTEX_MODEL = "gemini-3.8-flash";
 const AI_STUDIO_MODEL = process.env.GEMINI_MODEL || "gemini-2.5-flash";
@@ -150,21 +151,30 @@ export async function POST(request: Request) {
     }
 
     const respuesta = await generarRespuestaSanta(nombre, ciudad, carta);
-    const ahoraArg = formatearFechaHoraArgentina();
-    
+    const ahora = new Date();
+    const ahoraArg = formatearFechaHoraArgentina(ahora);
+    const tieneEntornoGCP = Boolean(
+      process.env.K_SERVICE || process.env.GOOGLE_APPLICATION_CREDENTIALS
+    );
+
     let docId = `${Date.now()}`;
-    try {
-      const db = getFirestore();
-      const docRef = await db.collection("cartas").add({
-        nombre,
-        ciudad,
-        carta,
-        respuesta,
-        createdAt: FieldValue.serverTimestamp(),
-      });
-      docId = docRef.id;
-    } catch (dbError) {
-      console.error("No se pudo guardar la carta en Firestore:", dbError);
+    let guardadoEnFirestore = false;
+
+    if (tieneEntornoGCP || !hasRedisConfig()) {
+      try {
+        const db = getFirestore();
+        const docRef = await db.collection("cartas").add({
+          nombre,
+          ciudad,
+          carta,
+          respuesta,
+          createdAt: FieldValue.serverTimestamp(),
+        });
+        docId = docRef.id;
+        guardadoEnFirestore = true;
+      } catch (dbError) {
+        console.error("No se pudo guardar la carta en Firestore:", dbError);
+      }
     }
 
     const nuevaCarta: CartaRegistrada = {
@@ -175,6 +185,17 @@ export async function POST(request: Request) {
       respuesta,
       fecha: ahoraArg,
     };
+
+    if (!guardadoEnFirestore && hasRedisConfig()) {
+      try {
+        await guardarCartaEnRedis({
+          ...nuevaCarta,
+          createdAt: ahora.toISOString(),
+        });
+      } catch (redisError) {
+        console.error("No se pudo guardar la carta en Upstash Redis:", redisError);
+      }
+    }
 
     return NextResponse.json({ registro: nuevaCarta }, { status: 201 });
   } catch {
