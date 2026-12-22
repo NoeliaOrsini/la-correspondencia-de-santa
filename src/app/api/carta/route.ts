@@ -3,7 +3,8 @@ import { FieldValue } from "@google-cloud/firestore";
 import { NextResponse } from "next/server";
 import { getFirestore } from "@/lib/firestore";
 
-const GEMINI_MODEL = "gemini-3.8-flash";
+const VERTEX_MODEL = "gemini-3.8-flash";
+const AI_STUDIO_MODEL = process.env.GEMINI_MODEL || "gemini-2.5-flash";
 const GEMINI_LOCATION = "global";
 const PROJECT_ID = process.env.GOOGLE_CLOUD_PROJECT || "gdp-event-7mne6x";
 
@@ -65,28 +66,63 @@ async function generarRespuestaSanta(
   ciudad: string,
   carta: string
 ): Promise<string> {
-  try {
-    const ai = new GoogleGenAI({
-      vertexai: true,
-      project: PROJECT_ID,
-      location: GEMINI_LOCATION,
-    });
+  const promptUsuario = `Nombre: ${nombre}\nCiudad: ${ciudad}\nCarta:\n${carta}`;
+  const apiKey = process.env.GEMINI_API_KEY?.trim();
+  const tieneEntornoGCP = Boolean(
+    process.env.K_SERVICE || process.env.GOOGLE_APPLICATION_CREDENTIALS
+  );
 
-    const response = await ai.models.generateContent({
-      model: GEMINI_MODEL,
-      contents: `Nombre: ${nombre}\nCiudad: ${ciudad}\nCarta:\n${carta}`,
-      config: {
-        systemInstruction: SANTA_SYSTEM_PROMPT,
-        maxOutputTokens: 2500,
-      },
-    });
+  if (tieneEntornoGCP || !apiKey) {
+    try {
+      const vertexAi = new GoogleGenAI({
+        vertexai: true,
+        project: PROJECT_ID,
+        location: GEMINI_LOCATION,
+      });
 
-    const texto = response.text?.trim();
-    if (texto) {
-      return texto;
+      const response = await vertexAi.models.generateContent({
+        model: VERTEX_MODEL,
+        contents: promptUsuario,
+        config: {
+          systemInstruction: SANTA_SYSTEM_PROMPT,
+          maxOutputTokens: 2500,
+        },
+      });
+
+      const texto = response.text?.trim();
+      if (texto) {
+        return texto;
+      }
+    } catch (error) {
+      console.error(
+        "Error al consultar Vertex AI, intentando respaldo:",
+        error
+      );
     }
-  } catch (error) {
-    console.error("Error al consultar Vertex AI, usando fallback:", error);
+  }
+
+  if (apiKey) {
+    try {
+      const aiStudio = new GoogleGenAI({ apiKey });
+      const response = await aiStudio.models.generateContent({
+        model: AI_STUDIO_MODEL,
+        contents: promptUsuario,
+        config: {
+          systemInstruction: SANTA_SYSTEM_PROMPT,
+          maxOutputTokens: 2500,
+        },
+      });
+
+      const texto = response.text?.trim();
+      if (texto) {
+        return texto;
+      }
+    } catch (error) {
+      console.error(
+        "Error al consultar Google AI Studio, usando fallback local:",
+        error
+      );
+    }
   }
 
   return construirFallback(nombre, ciudad);

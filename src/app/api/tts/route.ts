@@ -55,13 +55,12 @@ export async function POST(request: Request) {
       );
     }
 
-    const ai = new GoogleGenAI({
-      vertexai: true,
-      project: PROJECT_ID,
-      location: GEMINI_LOCATION,
-    });
+    const apiKey = process.env.GEMINI_API_KEY?.trim();
+    const tieneEntornoGCP = Boolean(
+      process.env.K_SERVICE || process.env.GOOGLE_APPLICATION_CREDENTIALS
+    );
 
-    const response = await ai.models.generateContent({
+    const requestPayload: Parameters<GoogleGenAI["models"]["generateContent"]>[0] = {
       model: TTS_MODEL,
       contents: [
         {
@@ -83,9 +82,34 @@ export async function POST(request: Request) {
           },
         },
       },
-    });
+    };
 
-    const part = response.candidates?.[0]?.content?.parts?.find(
+    let response:
+      | Awaited<ReturnType<GoogleGenAI["models"]["generateContent"]>>
+      | null = null;
+
+    if (tieneEntornoGCP || !apiKey) {
+      try {
+        const vertexAi = new GoogleGenAI({
+          vertexai: true,
+          project: PROJECT_ID,
+          location: GEMINI_LOCATION,
+        });
+        response = await vertexAi.models.generateContent(requestPayload);
+      } catch (vertexError) {
+        console.error(
+          "Error en Vertex AI TTS, intentando respaldo:",
+          vertexError
+        );
+      }
+    }
+
+    if (!response && apiKey) {
+      const aiStudio = new GoogleGenAI({ apiKey });
+      response = await aiStudio.models.generateContent(requestPayload);
+    }
+
+    const part = response?.candidates?.[0]?.content?.parts?.find(
       (p) => p.inlineData?.data
     );
     const inlineData = part?.inlineData;
