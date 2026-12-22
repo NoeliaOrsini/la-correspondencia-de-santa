@@ -5,7 +5,16 @@ import { getFirestore } from "@/lib/firestore";
 import { guardarCartaEnRedis, hasRedisConfig } from "@/lib/redis";
 
 const VERTEX_MODEL = "gemini-3.8-flash";
-const AI_STUDIO_MODEL = process.env.GEMINI_MODEL || "gemini-2.5-flash";
+const AI_STUDIO_MODELS = Array.from(
+  new Set(
+    [
+      process.env.GEMINI_MODEL?.trim(),
+      "gemini-3.8-flash",
+      "gemini-flash-latest",
+      "gemini-2.5-flash",
+    ].filter((m): m is string => Boolean(m))
+  )
+);
 const GEMINI_LOCATION = "global";
 const PROJECT_ID = process.env.GOOGLE_CLOUD_PROJECT || "gdp-event-7mne6x";
 
@@ -103,26 +112,28 @@ async function generarRespuestaSanta(
   }
 
   if (apiKey) {
-    try {
-      const aiStudio = new GoogleGenAI({ apiKey });
-      const response = await aiStudio.models.generateContent({
-        model: AI_STUDIO_MODEL,
-        contents: promptUsuario,
-        config: {
-          systemInstruction: SANTA_SYSTEM_PROMPT,
-          maxOutputTokens: 2500,
-        },
-      });
+    const aiStudio = new GoogleGenAI({ apiKey });
+    for (const model of AI_STUDIO_MODELS) {
+      try {
+        const response = await aiStudio.models.generateContent({
+          model,
+          contents: promptUsuario,
+          config: {
+            systemInstruction: SANTA_SYSTEM_PROMPT,
+            maxOutputTokens: 2500,
+          },
+        });
 
-      const texto = response.text?.trim();
-      if (texto) {
-        return texto;
+        const texto = response.text?.trim();
+        if (texto) {
+          return texto;
+        }
+      } catch (error) {
+        console.error(
+          `Error al consultar Google AI Studio (${model}):`,
+          error
+        );
       }
-    } catch (error) {
-      console.error(
-        "Error al consultar Google AI Studio, usando fallback local:",
-        error
-      );
     }
   }
 

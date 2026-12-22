@@ -683,6 +683,10 @@ export default function HomePage() {
 
   const reproducirUrlAudio = async (id: string, url: string) => {
     const audio = new Audio(url);
+    if ("preservesPitch" in audio) {
+      audio.preservesPitch = false;
+    }
+    audio.playbackRate = 0.92;
     audioRef.current = audio;
 
     audio.onended = () => {
